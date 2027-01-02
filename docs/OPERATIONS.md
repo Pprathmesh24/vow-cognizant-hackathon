@@ -2,7 +2,7 @@
 
 How the hybrid is run, for the owner, reviewers and any new session. The brief is [here](BRIEF.md#phases-45-to-49-hybrid-operations-added-31-december-2026); progress is in [ROADMAP.md](../ROADMAP.md); results are in [TESTING.md](../TESTING.md).
 
-**State words:** *planned* (written down), *local* (works on this computer), *mocked* (Terraform against an imitation of AWS), *simulated* (our stand-in for a service), *live* (the real service), *blocked* (waits for someone), *paid* (costs money). **Today only Cloudflare staging is live, and nothing has cost money.**
+**State words:** *planned* (written down), *local* (works on this computer), *mocked* (Terraform against an imitation of AWS), *simulated* (our stand-in for a service), *live* (the real service), *blocked* (waits for someone), *paid* (costs money). **Today only Cloudflare is live: production on `vowgenesis.com`, and staging, and nothing has cost money.**
 
 ## How the parts fit
 
@@ -24,9 +24,10 @@ Solid lines are the product. Dotted lines are operations, and any of them can be
 
 | Part | What it does and why | Price risk | Proof | Limits |
 | --- | --- | --- | --- | --- |
-| Workers + D1 | Serves every site, each on its own address | $0 on Free: past a limit, requests are refused, not billed | Whole test suite locally, and [staging](../TESTING.md#hosted-results-31-december-2026-2305-utc) | 3 of 158 requests passed 10 ms of CPU. None was stopped |
-| [release.mjs](../tools/release.mjs) | Plans, deploys, goes back, removes. Acts only on the code for one exact plan | None by itself | 9 tests on a pretend Cloudflare, and two real staging deployments | Rollback and removal not yet used for real |
-| [hosted.mjs](../tools/hosted.mjs) | Grades a deployed copy | None | 8 checks against the local copy, 16 against staging | The checker's real-model request is not made |
+| Workers + D1 | Serves every site, each on its own address | $0 on Free: past a limit, requests are refused, not billed | Whole test suite locally, and [production](../TESTING.md#production-2-january-2027) | In a hard workload 34 of 681 requests seen passed 10 ms of CPU. None was stopped |
+| [release.mjs](../tools/release.mjs) | Plans, deploys, goes back, removes. Acts only on the code for one exact plan | None by itself | 9 tests on a pretend Cloudflare, two real staging deployments and one of production | Rollback and removal not yet used for real |
+| [hosted.mjs](../tools/hosted.mjs) | Grades a deployed copy | None | 11 checks against the local copy, 19 against production | The checker's real-model request is not made |
+| [cpu.mjs](../tools/cpu.mjs) | Runs one fixed workload on a deployed copy and reports processor time, then deletes what it made | None. About 310 requests and 10 invented weddings | Three rounds on production | Cloudflare's live log passes on only part of the requests, about 3 in 4 here |
 | AWS Budgets | Emails when a charge or usage appears | Notifications are free | Terraform tests with a mocked AWS | Late by hours. Does not stop anything |
 | S3 | Holds one small batch and one answer, privately, for 7 days | Under a cent a month | As above | No free amount is listed for S3 |
 | Lambda | Runs the same analysis as the local tool | Far inside the monthly free allowance | The same code is tested locally | One batch a day |
@@ -44,7 +45,7 @@ Solid lines are the product. Dotted lines are operations, and any of them can be
 
 | Account | State on 31 December |
 | --- | --- |
-| Cloudflare | **In use**, on the Free plan: staging only, 12 Workers and 2 databases. Wrangler on the owner's computer was signed in again with [only the permissions a release needs](#hosted-claude-and-google-checks), without billing |
+| Cloudflare | **In use**, on the Free plan: production with 2 Workers and 2 databases, staging with 12 and 2. Wrangler on the owner's computer was signed in again with [only the permissions a release needs](#hosted-claude-and-google-checks), without billing |
 | AWS | **Waits for the owner** to sign in or recover an account. No duplicate |
 | GitHub | [Published](https://github.com/Pprathmesh24/vow-cognizant-hackathon) with the owner's yes. Checks only: no secrets, and no environments yet |
 
@@ -107,7 +108,31 @@ Each row needs its own yes. Before asking, Claude shows the account, the changes
 
 ## Our own domain
 
-**Nothing here is done yet.** The exact plan: `node tools/release.mjs plan production --account ID`. It creates two Workers, two databases, two sets of secrets, two timers and three routes, all free. `npm run domain:check` rehearses it on this computer.
+**Live since 2 January 2027, 15:28 UTC,** on commit `ec054e3`, deployed for the owner with Codex from the plan made here. It has two Workers, two databases with 14 migrations, two sets of secrets, two timers and three routes, all free.
+
+| | Production | Staging |
+| --- | --- | --- |
+| Addresses | `vowgenesis.com` and every name one level below | `workers.dev` names |
+| Workers | `vow`, and `juniper-and-rye` by itself | 12 |
+| Databases and secrets | Its own | Its own |
+| Weddings at once | No fixed number | 6 |
+| Version | `ec054e3` | `eeb44f4` |
+
+**The record** of what was created is `.release/production.json`, beside `staging.json`. It is never committed. The release tool updates, goes back and removes only what it lists. **Keep one copy as the true one: this project's.** Codex worked in a copy of the project; its record was compared with Cloudflare, found correct, and brought here. A release made from any other folder would make this one out of date.
+
+### Releasing a new version
+
+1. `npm run verify` on a clean commit. The plan is refused if the code changed since.
+2. `node tools/release.mjs plan production --account ID`. It should say **update**, never create: same databases, secrets, routes and data.
+3. Show the plan to the owner, who says yes to that exact code. Then the same with `deploy`, `--approve CODE --live`.
+4. `node tools/hosted.mjs production --checker --tail`, then `node tools/cpu.mjs production`.
+5. If a smoke test fails, the release goes back by itself. Later: `rollback production`.
+
+Pushing to GitHub never deploys: the release workflow starts only by hand.
+
+### How the domain was set up
+
+Done once. Kept for a new account or domain. `npm run domain:check` rehearses it on this computer.
 
 **The owner first,** in this order:
 
@@ -127,7 +152,7 @@ Each row needs its own yes. Before asking, Claude shows the account, the changes
 
 | To | Do | What it leaves |
 | --- | --- | --- |
-| Go back to the earlier version | `rollback production`. Only after a second release | Routes, records and data as they are |
+| Go back to the earlier version | `rollback production`. Possible only after a second release | Routes, records and data as they are |
 | Take the domain off the air at once | The owner deletes the two DNS records | Workers and data, without an address |
 | Remove production | `teardown production` | The two DNS records, which then lead nowhere. Staging is not touched |
 
@@ -137,17 +162,17 @@ Each row needs its own yes. Before asking, Claude shows the account, the changes
 
 ## Hosted Claude and Google checks
 
-After staging is up and graded. **Not walked through yet**, so button names may differ. The owner does every sign-in, approval and secret.
+Production is up and graded, so use it. **Not walked through yet**, so button names may differ. The owner does every sign-in, approval and secret.
 
 **If Wrangler has to sign in again,** in the owner's own terminal. This asks for the few permissions a release needs, instead of all of them, which would include billing. It is how the present sign-in was made:
 
 `npx wrangler login --scopes account:read user:read workers_scripts:write workers_tail:read d1:write`
 
-Production needs [two more](#our-own-domain). Afterwards `npx wrangler logout` ends it.
+Production needs [two more](#how-the-domain-was-set-up). Afterwards `npx wrangler logout` ends it.
 
 **Claude**
 
-1. Start a wedding on staging, find **Use your own assistant** and copy its `/mcp` address. The address alone gives no access.
+1. Start a wedding, find **Use your own assistant** and copy its `/mcp` address. The address alone gives no access.
 2. In Claude, open [connectors](https://claude.ai/customize/connectors), choose **Add custom connector**, paste the address and press **Connect**. Approve on the wedding's own page.
 3. Ask Claude for the meal totals and what changed. Then revoke it on the wedding site and ask again. It must fail.
 
@@ -157,7 +182,7 @@ Production needs [two more](#our-own-domain). Afterwards `npx wrangler logout` e
 2. Set up the consent screen as **External**, in **Testing**, with the owner as test user. Sign-ins then end after 7 days.
 3. Create an OAuth client of type **Web application**. Its redirect address is `https://stg-vow.NAME.workers.dev/connect/google/callback`.
 4. In the owner's terminal, give both values to `stg-vow` and to each `stg-site-01` to `stg-site-06`, because weddings run on those: `npx wrangler secret put GOOGLE_CLIENT_ID --name stg-vow`, then the same for `GOOGLE_CLIENT_SECRET`. Never in chat or a file.
-5. Connect Calendar, Drive and Sheets on a staging wedding. Check for one event after two tries, one folder, one budget sheet, and a shown conflict. Then disconnect.
+5. Connect Calendar, Drive and Sheets on that wedding. Check for one event after two tries, one folder, one budget sheet, and a shown conflict. Then disconnect.
 
 To undo: remove the connector in Claude, remove the app under the Google account's third-party access, and delete the Google project.
 

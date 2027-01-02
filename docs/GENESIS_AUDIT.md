@@ -8,7 +8,7 @@
 
 | Capability | State | Code | Proof | What is not there |
 | --- | --- | --- | --- | --- |
-| Instant wedding website | **Tested** | [platform.ts](../apps/edge/src/platform.ts) `startWedding`, [addresses.ts](../apps/edge/src/addresses.ts) | `pool/addresses`, `browser/growth`; hosted on staging | The guest list and first story are invented demo data |
+| Instant wedding website | **Tested** | [platform.ts](../apps/edge/src/platform.ts) `startWedding`, [addresses.ts](../apps/edge/src/addresses.ts) | `pool/addresses`, `browser/growth`; hosted in production | The guest list and first story are invented demo data |
 | Agents generated as JSON | **Tested** | [compiler.ts](../packages/genesis/src/compiler.ts) `compileSite`, `checkCompiled`; [blueprint.ts](../packages/genesis/src/blueprint.ts) | `unit/genesis`, official checker on 12 kinds of site | Agents are chosen and described by a draft. Their safety rules are fixed text |
 | Network created and changed | **Tested** | [wedding.ts](../apps/edge/src/wedding.ts) `propose`, `approveProposal`, `compile` | `api/access`, `browser/growth` | The network is compiled from records on each request. There is no list of old versions to browse |
 | Noticing a need | **Partial** | [growth.ts](../packages/genesis/src/growth.ts), [expansion.ts](../packages/vow/src/expansion.ts) | `unit/genesis`, `browser/growth` | **Only rooms and travel are noticed automatically.** Everything else starts with the couple asking or adding a service |

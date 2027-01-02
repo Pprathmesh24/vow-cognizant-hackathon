@@ -71,6 +71,6 @@ mkdirSync(`${root}reports`, { recursive: true }); writeFileSync(`${root}reports/
 console.table(actions); console.table(cpu); console.log(visit, perDay);
 const over = actions.filter((a) => a.most_queries_in_one_request > 50); if (over.length) console.log("Over 50 queries in one request:", over.map((a) => a.action));
 // Each trip to the database costs processor time as well as waiting. These are what the busiest requests need now.
-const TRIPS = { "GET /api/state": 3, "POST /api/form/start_wedding": 5 }, trips = Object.entries(TRIPS).map(([what, most]) => ({ what, most, seen: Math.max(0, ...seen.filter((x) => x.what === what).map((x) => x.trips)) }));
+const TRIPS = { "GET /api/state": 2, "POST /api/enter": 4, "POST /api/form/start_wedding": 5 }, trips = Object.entries(TRIPS).map(([what, most]) => ({ what, most, seen: Math.max(0, ...seen.filter((x) => x.what === what).map((x) => x.trips)) }));
 console.table(trips); const slow = trips.filter((t) => !t.seen || t.seen > t.most); if (slow.length) console.log("Too many database trips in one request:", slow.map((t) => t.what));
 process.exit(over.length || slow.length ? 1 : 0);

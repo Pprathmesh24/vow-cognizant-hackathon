@@ -4,12 +4,16 @@ import { isReserved } from "./addresses.ts";
 import { TenantDb } from "./db.ts";
 import { type Env, originOf } from "./env.ts";
 import { catererPeer } from "./platform.ts";
+import { askEarly } from "./sessions.ts";
 import { type SiteRow, Wedding } from "./wedding.ts";
 
 /** Which site an address belongs to. */
 export type Target = { kind: "vow" } | { kind: "partner"; key: PartnerKey } | { kind: "tenant"; w: Wedding };
 
-export async function findSite(url: URL, env: Env): Promise<Target | null> {
+/** Pages and actions that depend on who is asking. Public files never look at a session. */
+const PERSONAL = /^\/(api|oauth|connect|llm)\//;
+
+export async function findSite(url: URL, env: Env, request?: Request): Promise<Target | null> {
   if (env.APEX && url.host === env.BASE_HOST) return { kind: "vow" };
   const suffix = `.${env.BASE_HOST}`, prefix = env.SITE_PREFIX ?? "";
   if (!url.host.endsWith(suffix) || !url.host.startsWith(prefix)) return null;
@@ -18,8 +22,13 @@ export async function findSite(url: URL, env: Env): Promise<Target | null> {
   for (const key of Object.keys(PARTNERS) as PartnerKey[]) if (PARTNERS[key].host === label) return { kind: "partner", key };
   if (!/^[a-z0-9-]{3,63}$/.test(label) || isReserved(label)) return null;
   // The host name is what selects a tenant, so this one lookup is not tenant-scoped.
-  const site = await env.DB.prepare("SELECT s.*, t.created_at AS since, t.paused_at FROM sites s JOIN tenants t ON t.id = s.tenant_id WHERE s.label = ? AND s.status IN ('staged','active') AND t.expires_at > ?").bind(label, new Date().toISOString()).first<SiteRow>();
-  return site ? { kind: "tenant", w: new Wedding(env, new TenantDb(env.DB, site.tenant_id), site) } : null;
+  const now = new Date().toISOString(), find = env.DB.prepare("SELECT s.*, t.created_at AS since, t.paused_at FROM sites s JOIN tenants t ON t.id = s.tenant_id WHERE s.label = ? AND s.status IN ('staged','active') AND t.expires_at > ?").bind(label, now);
+  // Each trip to the database costs more processor time than all our own work on a page, so both questions go together.
+  const who = request && PERSONAL.test(url.pathname) ? await askEarly(env, request, label) : null;
+  const [sites, sessions] = who ? await env.DB.batch<any>([find, who.statement]) : [await find.all<SiteRow>()], site = sites!.results[0] as SiteRow | undefined;
+  if (!site) return null;
+  const db = new TenantDb(env.DB, site.tenant_id); who?.keep(db, sessions!.results[0]);
+  return { kind: "tenant", w: new Wedding(env, db, site) };
 }
 
 /** Where a request should have gone: plain http, www and the platform's old name all lead to one address. */

@@ -76,10 +76,10 @@ export async function smoke(hosts) {
   } catch (e) { return { ok: false, why: e.message }; }
 }
 
-/** Splits Wrangler's stream of pretty-printed records. Returns only addresses, outcomes and times. */
+/** Splits Wrangler's stream of pretty-printed records. Returns only addresses, outcomes, times, and our own benchmark's label. */
 export function readTail(text) {
   const out = []; let depth = 0, from = -1, quoted = false, slash = false;
-  for (let i = 0; i < text.length; i++) { const c = text[i]; if (quoted) { if (slash) slash = false; else if (c === "\\") slash = true; else if (c === '"') quoted = false; continue; } if (c === '"') quoted = true; else if (c === "{") { if (!depth++) from = i; } else if (c === "}" && depth && !--depth) { try { const e = JSON.parse(text.slice(from, i + 1)); if (typeof e.cpuTime === "number") out.push({ worker: e.scriptName, what: e.event?.request ? `${e.event.request.method} ${new URL(e.event.request.url).pathname}` : "schedule", cpu_ms: e.cpuTime, wall_ms: e.wallTime, outcome: e.outcome }); } catch { /* not a record */ } } }
+  for (let i = 0; i < text.length; i++) { const c = text[i]; if (quoted) { if (slash) slash = false; else if (c === "\\") slash = true; else if (c === '"') quoted = false; continue; } if (c === '"') quoted = true; else if (c === "{") { if (!depth++) from = i; } else if (c === "}" && depth && !--depth) { try { const e = JSON.parse(text.slice(from, i + 1)); if (typeof e.cpuTime !== "number") continue; const u = e.event?.request && new URL(e.event.request.url), bench = u?.searchParams.get("bench"); out.push({ worker: e.scriptName, what: u ? `${e.event.request.method} ${u.pathname}` : "schedule", cpu_ms: e.cpuTime, wall_ms: e.wallTime, outcome: e.outcome, ...(/^[a-z-]{1,40}$/.test(bench ?? "") ? { bench } : {}) }); } catch { /* not a record */ } } }
   return out;
 }
 
@@ -97,6 +97,13 @@ async function grade(hosts, results, { local, listen, checker }) {
     const ask = await w.couple.act("prepare_event_request"), q = await new Client(hosts.venue).shared("quote_venue", {}, { ...ask.sly_data, event_ref: w.origin }); must(q.ok, `No quote: ${q.reason}`);
     must((await w.couple.act("save_partner_answers", {}, q.sly_data)).ok, "The quote was not saved"); must((await new Client(hosts.venue).post("/api/office/hours", { code: q.quote_id, closes: "21:00" })).ok, "The venue could not change its hours");
     for (let i = 0; i < 20 && !(await w.couple.state()).changes.length; i++) await new Promise((r) => setTimeout(r, 500)); must((await w.couple.state()).changes.length, "The wedding never heard");
+  });
+  await check("a guest sees and changes only what is theirs, and a stranger sees only the public page", async () => {
+    const u = new URL((await w.couple.post("/api/invite", { guest: "g001" })).link), guest = new Client(u.origin), nobody = new Client(w.origin); must((await guest.post("/api/enter", { token: u.hash.replace("#enter=", "") })).ok, "The invitation did not open");
+    const mine = await guest.state(), seen = await nobody.state(); must(mine.role === "guest" && mine.me?.name, "The guest's own page did not open"); must(seen.role === "public" && !seen.me, "A stranger was taken for a guest");
+    for (const s of [mine, seen]) for (const k of ["guests", "budget", "vendors", "grants", "events", "meals", "assistants"]) must(s[k] === undefined, `${s.role} could see ${k}`);
+    for (const who of [guest, nobody]) { for (const path of ["/api/grant", "/api/invite", "/api/wedding/delete", "/api/wedding/pause"]) must(!(await who.post(path, { guest: "g002", vendor_key: "caterer", confirm: "Ida and Lou" })).ok, `${path} was allowed`); must(!(await who.act("get_meal_totals")).ok, "Meal totals were given"); must((await fetch(`${w.origin}/api/memory`, { headers: { cookie: [...who.cookies].map(([a, b]) => `${a}=${b}`).join("; ") } })).status >= 400, "The couple's memory was given"); }
+    must((await w.couple.state()).role === "couple", "The couple lost their page");
   });
   await check("one site cannot write to another, or read its private page", async () => {
     for (const from of [hosts.juniper, hosts.vow, hosts.rooms]) must((await w.couple.post("/api/leave", {}, from)).status === 403, `A write from ${from} was accepted`);
@@ -172,7 +179,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     if (wanted) for (const [name, base] of Object.entries(hosts)) await checker(name, base);
   } finally { stop(); if (tails.size) await new Promise((r) => setTimeout(r, 3000)); for (const t of tails.values()) t.child.kill(); }
   const cpu = [...tails.values()].flatMap((t) => readTail(t.heard)), over = cpu.filter((c) => c.cpu_ms > 10 || c.outcome === "exceededCpu"), silent = [...tails].filter(([, t]) => !readTail(t.heard).length).map(([n]) => n);
-  if (live) { results.push({ name: "every request within 10 ms of processor time", ok: cpu.length > 0 && !over.length && !silent.length, detail: { seen: cpu.length, stopped_by_cloudflare: cpu.filter((c) => c.outcome === "exceededCpu").length, silent, over } }); console.log(`${results.at(-1).ok ? "PASS" : "FAIL"}  processor time: ${cpu.length} seen, ${over.length} over 10 ms, ${results.at(-1).detail.stopped_by_cloudflare} stopped${silent.length ? `, nothing heard from ${silent.join(", ")}` : ""}`); }
+  if (live) { results.push({ name: "every request within 10 ms of processor time", ok: cpu.length > 0 && !over.length && !silent.length, detail: { note: "A sample: Cloudflare's live log does not report every request", seen: cpu.length, stopped_by_cloudflare: cpu.filter((c) => c.outcome === "exceededCpu").length, silent, over } }); console.log(`${results.at(-1).ok ? "PASS" : "FAIL"}  processor time: ${cpu.length} seen, ${over.length} over 10 ms, ${results.at(-1).detail.stopped_by_cloudflare} stopped${silent.length ? `, nothing heard from ${silent.join(", ")}` : ""}`); }
   pending.push("Claude's connector, Google's services and two capable models: each needs the owner");
   mkdirSync(`${root}reports`, { recursive: true }); writeFileSync(`${root}reports/hosted-${where}.json`, JSON.stringify({ at: new Date().toISOString(), where: where === "local" ? "this computer. NOT hosted; this rehearses the grader" : hosts.vow, model: "scripted fixture in place of the provider", results, pending, cpu }, null, 2));
   for (const p of pending) console.log(`WAIT  ${p}`);

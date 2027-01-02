@@ -87,7 +87,7 @@ Work through these in order, one small working slice each. How each part works i
 
 ## Phases 4.10 to 4.14: growth, other sites and costs ☑ locally (31 December)
 
-Not deployed. What each row really proves is in the [audit](docs/GENESIS_AUDIT.md).
+Live in production since 2 January. What each row really proves is in the [audit](docs/GENESIS_AUDIT.md).
 
 | | Item | Accepted when |
 | --- | --- | --- |
@@ -102,16 +102,16 @@ Not deployed. What each row really proves is in the [audit](docs/GENESIS_AUDIT.m
 | ⏸ | 4.13 The same with a real provider | Needs an approved amount and a key |
 | ☑ | 4.14 Everyday answers with no model | 0 calls for the commonest guest question, always from current details; anything not fully understood goes to the assistant |
 | ☑ | 4.14 A cache of AI answers. **Decided against for now** | [Decision 69](DECISIONS.md) |
-| ⏸ | All of it on staging | Needs a yes to a new plan |
+| ☑ | All of it hosted, in production | [Live](TESTING.md#production-2-january-2027) on `ec054e3`. Not every part is graded there |
 
-## Phases 4.15 to 4.18: domain, providers, context ☑ locally (1 January 2027)
+## Phases 4.15 to 4.18: domain, providers, context ☑ (1 January 2027)
 
-Not deployed.
+Live in production since 2 January.
 
 | | Item | Accepted when |
 | --- | --- | --- |
 | ☑ | 4.15 Our own domain, prepared | The plan names two Workers, three valid routes and the two records the owner adds. A rehearsal over https with the real kind of names passes: own manifests, cookies locked to a host, sister sites refused, passkeys, MCP, Google's return |
-| ⏸ | 4.15 Live on `vowgenesis.com` | Needs the owner's two DNS records, two permissions, and a yes to the plan |
+| ☑ | 4.15 Live on `vowgenesis.com`, 2 January | Two Workers, two databases and three routes match the record; [18 of 19 grades pass](TESTING.md#production-2-january-2027) |
 | ☑ | 4.16 Anthropic, OpenAI and OpenRouter | Each one's published format works through the unmodified runtime, with streaming, tools, turns, counting and errors. A cut reply is never used |
 | ☑ | 4.16 Choosing a provider and model | The settings offer both, and any address by hand. A key for another provider is refused before it is sent |
 | ☑ | 4.16 Keys stay put | No key in anything published, built, deployed or reported. Paid commands refuse without an approved amount |
@@ -173,13 +173,24 @@ No paid call, nothing deployed. [Report](docs/HARNESS.md).
 | ⏸ | Does Sonnet do better? | [A small paid comparison](docs/HARNESS.md#the-next-paid-comparison-ready-and-not-approved) needs an approved amount |
 | ⏸ | Why words come late | The same paid run records it |
 
+## Production and processor time ◐ (2 January 2027)
+
+| | Item | Accepted when |
+| --- | --- | --- |
+| ☑ | The record of production is here | It matches Cloudflare and the source; staging's is kept; nothing was made again |
+| ☑ | Causes of slow requests | Each is measured, not guessed |
+| ☑ | One database trip fewer, with the same protection | Another wedding's, an ended, an expired and a damaged session are refused; a one-time link opens once |
+| ⏸ | The same on Cloudflare | Needs a yes to [the update](docs/OPERATIONS.md#releasing-a-new-version), then the same workload again |
+| ◐ | Hosted grades. 18 of 19 | Every request seen is within 10 ms |
+| ⏸ | [Plan for designing in words](docs/DESIGN_PLAN.md) | The owner has reviewed it |
+
 ## Phase 5: later
 
 Couple photo hero, invitation cards, gallery, private dashboard below the public page, mobile and accessibility pass, judge walkthrough, hosted checks, video, submission. Not to be started now.
 
 | | Item | Accepted when |
 | --- | --- | --- |
-| ☐ | Describing a website in words. **Planned**, [design written](ARCHITECTURE.md#18-planned-describing-a-website-in-words) | A couple can start from two names or from a description; a design change cannot touch facts, people, permissions or partners |
+| ☐ | Describing a website in words. **Planned**, [plan for review](docs/DESIGN_PLAN.md) | A couple can start from two names or from a description; a design change cannot touch facts, people, permissions or partners |
 | ☐ | Customise with AI. **Planned** | The couple alone can restyle the website or the card independently, through validated design patches: private preview, regenerate or cancel, explicit apply, saved versions, undo and restore. Agents, permissions, RSVPs and vendor data do not change ([brief](docs/BRIEF.md#customise-with-ai-added-31-december-planned-for-phase-5)) |
 
 ## If time runs short, cut in this order

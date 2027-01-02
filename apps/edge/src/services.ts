@@ -212,7 +212,7 @@ async function faulted(w: Wedding, c: ConnectionRow, reason: string): Promise<Re
 
 /** What the page needs to draw the panel and each working form. */
 export async function servicesView(w: Wedding) {
-  const rows = await w.db.all<ConnectionRow>("SELECT * FROM connections WHERE tenant_id = ?1 AND kind = 'mcp' ORDER BY created_at, id");
+  const rows = (await w.outside()) as ConnectionRow[];
   return rows.map((c) => {
     const live = c.status === "active", contract = parse<Contract>(live ? c.contract : c.offered)!, bp = parse<Blueprint>(c.blueprint), may = new Set(bp?.agents.flatMap((a) => a.capabilities));
     return {

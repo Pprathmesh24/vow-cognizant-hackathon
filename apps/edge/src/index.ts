@@ -42,7 +42,7 @@ export default {
       const moved = movedTo(url, env);
       // Only reading moves on. A write sent to the wrong place, or without encryption, is refused and never repeated.
       if (moved) return request.method === "GET" || request.method === "HEAD" ? new Response(null, { status: 308, headers: { location: moved, "cache-control": "no-store" } }) : json({ ok: false, reason: "Use this site's https address." }, { status: 403 });
-      const target = await findSite(url, env);
+      const target = await findSite(url, env, request);
       if (!target) return json({ error: "No such site." }, { status: 404, headers: PUBLIC });
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...PUBLIC, "access-control-allow-methods": "GET" } });
       if (target.kind === "tenant" && target.w.site.paused_at) {

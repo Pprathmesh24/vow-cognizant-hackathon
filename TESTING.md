@@ -55,10 +55,79 @@ Stop `npm run dev` first: the test commands start their own copy on the same por
 | `npm run docker:check` | Builds the evaluation image and runs everything inside it. Needs Docker | about 6 min in CI |
 | `npm run publish:check` | Nothing private is staged for a commit | under 1 s |
 | `node tools/hosted.mjs local` | The grader for a deployed copy, rehearsed here: consent and refusal between sites, a visitor's key, the caterer's own site, and an MCP program signing in and being cut off | 10 s |
+| `node tools/hosted.mjs production --checker --tail` | The same on the live site, with the official checker and processor times. Makes one invented wedding and deletes it | 7 min |
+| `node tools/cpu.mjs production` | Processor time for one fixed workload on the live site. Makes ten invented weddings and deletes them | 1 min |
 | `npm run usage` | Requests, database rows and trips, and processor time. Fails if a busy request makes more trips than now | 30 s |
 | `node tools/cold.mjs` | What a new Worker's first requests cost in processor time. Fails if the first page costs over twice the second | 6 s a start |
 
 The API, browser and checker suites run one after another on purpose. Side by side they overload the one local Worker and time out.
+
+## Production, 2 January 2027
+
+`node tools/hosted.mjs production --checker --tail` at 16:45 UTC, on `vowgenesis.com`, commit `ec054e3`. Public HTTPS, Cloudflare Workers Free, invented data. **Model answers were scripted.** 18 of 19 grades pass.
+
+| Grade | Result |
+| --- | --- |
+| Six public sites and a new wedding are up, private and joined together | Pass |
+| MCP: refused without a grant; an independent program connects after the couple agrees, reads one wedding only, and stops when revoked | Pass |
+| A business tells the wedding about a change, and the couple sees it | Pass |
+| **New:** a guest sees and changes only what is theirs; a stranger sees only the public page | Pass |
+| One site cannot write to another, or read its private page | Pass |
+| Saying no to another site contacts nobody and saves nothing | Pass, in Chrome |
+| A visitor's key goes from the browser to the provider, across two sites, after consent, and never to us | Pass, in Chrome, with a stand-in provider and an invented key |
+| The caterer reads 83 from its own site with no wedding page open, and nothing after access ends | Pass, in Chrome |
+| Official checker, files and page, without local mode | 7 of 7 pass. P4 warns on six, [explained below](#earlier-results) |
+| The invented wedding is deleted | Pass. Afterwards the database held no wedding, guest or session |
+| Every request within 10 ms of processor time | **Fail: 5 of 252 seen over, at most 17 ms. None stopped** |
+
+Page data took 236 ms from here (middle), a network file 148. The record of what was deployed was compared with Cloudflare: Workers, versions, databases, 14 migrations and secret names all match, and the source is the commit's. All 132 published files on the six permanent sites are correct.
+
+**Whose fault is a failure?** The processor one is real, and ours to lower. The other limit is the test's: Cloudflare's live log passes on only part of the requests, 681 of 930 here. So counts are of what was seen.
+
+### Processor time before and after
+
+**Before, on production.** `node tools/cpu.mjs production`, three rounds, 30 invented weddings, all deleted. Milliseconds.
+
+| Work | Seen | Middle | 95 of 100 | Slowest | Over 10 ms |
+| --- | --- | --- | --- | --- | --- |
+| The couple's page, first visit | 30 | 4 | 14 | 19 | 4 |
+| The same, 250 guests, visited again and again | 205 | 4 | 9 | 19 | 7 |
+| The same, six at once | 169 | 5 | 12 | 20 | 16 |
+| Starting a wedding | 26 | 6 | 11 | 16 | 3 |
+| Signing in | 41 | 3 | 8 | 15 | 1 |
+| A guest's page | 42 | 2 | 5 | 15 | 1 |
+| An assistant's sign-in page | 4 | 4 | 13 | 13 | 1 |
+| A fixed file, to compare | 83 | 0 | 1 | 3 | 0 |
+| **Everything** | 681 | 4 | 10 | 20 | **34 (5%)** |
+
+Cloudflare stopped none.
+
+**Causes, measured on this computer:**
+
+- **Trips to the database.** The first trip costs about 2 ms, and doing two instead of three saves 0.5 to 0.8. Our own work on a page is about 1 ms, 0.3 when warm.
+- **New Workers.** A first page here costs several times a later one, because everything runs for the first time. That fits the slow ones on Cloudflare: first visits and six at once were worst. Its log does not say which copy was new, so this is our best explanation and not seen directly.
+- **Not the cause:** the number of guests. 250 is the most a wedding can have, and its page is no slower than others.
+
+**What changed** ([how](ARCHITECTURE.md#processor-time)): the site and the visitor are looked up in one trip. A sign-in link is checked and used in one statement. Connected services are read once, not twice. So page data takes 2 trips, before 3, and signing in 3, before 4.
+
+**Before and after, on this computer.** Old and new code in turns, 100 measurements each, this computer's profiler. Middle / 95 of 100 / slowest, then how many were over 10 ms.
+
+| Work | Before | After |
+| --- | --- | --- |
+| The couple's page, 250 guests | 8.6 / 17.5 / 35.1, 27 over | 7.5 / 10.9 / 14.2, 9 over |
+| The same, six at once | 4.0 / 6.6 / 10.9, 1 | 3.4 / 5.0 / 6.2, 0 |
+| A guest's page | 5.9 / 10.2 / 17.2, 6 | 5.1 / 7.1 / 9.5, 0 |
+| Signing in | 5.9 / 10.7 / 17.9, 7 | 5.2 / 7.4 / 12.1, 2 |
+| An assistant's sign-in page | 7.0 / 12.7 / 15.9, 11 | 5.8 / 8.0 / 14.2, 2 |
+| A network file. **Nothing changed for it** | 5.9 / 11.6 / 22.4, 8 | 5.3 / 7.8 / 11.8, 1 |
+
+**Read this with care.** The network file got "faster" too, so part of the difference is the computer being less busy. In the quietest tenth, the network file moved by 2% and the changed pages by 12 to 25%. The saving we trust is **about 0.5 to 1 ms a request**. The slowest ones are not shown to be cured. **On Cloudflare it is not measured,** because the new code is not deployed. It will lower the number over 10 ms, and probably not to zero.
+
+Tests that keep it so: 4 in `tests/api/identity.test.ts`, one of which damages a record on purpose, and limits on database trips in `npm run usage`.
+
+## Results, 2 January 2027, 16:37 UTC (production phase)
+
+`npm run verify`, source `988bfac5…`. **All 24 checks passed, none blocked.** Unit 541, API 90, browser 33, official checker 12 kinds of site. Model answers were scripted. Not deployed.
 
 ## Results, 2 January 2027, 01:54 UTC (the harness)
 
@@ -414,24 +483,24 @@ Ollama with `qwen3.5:2b-q4_K_M` on this computer, synthetic data, no cost, five 
 
 - **Terraform against real AWS,** and the release and AWS workflows on GitHub.
 - **OpenAI and OpenRouter for real.** Their formats are played from their documentation. Anthropic was used for real by our evaluations, through a local proxy, not yet by a visitor's key in the browser.
-- **`vowgenesis.com` itself:** its certificate, the order of its routes, and one Worker calling another on the same domain.
-- **Phases 4.10 to 4.14 on Cloudflare.** Staging runs the version before them.
+- **The faster code of 2 January on Cloudflare.** It is measured only on this computer.
+- **On production, by our grader:** closing and opening a website, everyday answers, giving addresses back, and a tool from another person's site. They pass locally.
 - **A paid allowance with a real provider.** Its prices, counting and refusals are played by a stand-in.
 - **Translation by Lingo Bridge.** It is done by that site's agents on the caller's model, so it needs a real one.
 - **Retries and failure messages with a real provider.** None of its calls has failed since they were built.
 - **Whether the harness helps a real model.** [The comparison](docs/HARNESS.md#the-next-paid-comparison-ready-and-not-approved) is ready. Nor Opus beyond four cases, or Haiku.
-- **A real rollback or removal of staging.**
+- **A real rollback or removal,** of staging or production.
 - **The real Google services and Claude's connector.** Both need the owner.
 - Browsers other than Chrome; a real phone; screen readers.
 - Load. Three suites at once were enough to time out the local Worker.
 
 ## Hosted checks still needed
 
-Items done on 31 December are in the [hosted results](#hosted-results-31-december-2026-2305-utc).
+What is done is in [production](#production-2-january-2027) and the [earlier hosted results](#hosted-results-31-december-2026-2305-utc).
 
-1. Everything in [our own domain](docs/OPERATIONS.md#our-own-domain), after the first production release.
+1. Processor time, after the next release: `node tools/cpu.mjs production`.
 2. The checker's P2 request, with a real model.
-3. The next version: giving addresses back, closing and opening a website, everyday answers, and a tool from another person's site.
+3. Giving addresses back, closing and opening a website, everyday answers, and a tool from another person's site.
 4. Claude's own connector, and Google Calendar, Drive and Sheets.
 5. The model proxy's daily and visitor limits, with a real key capped at the provider.
 

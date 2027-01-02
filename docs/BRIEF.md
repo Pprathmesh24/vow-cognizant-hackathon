@@ -1,6 +1,6 @@
 # Owner's build brief, 30 and 31 December 2026
 
-**This is the authoritative brief**, condensed from the owner's messages of 30 December 2026, with [phases 4.5–4.9](#phases-45-to-49-hybrid-operations-added-31-december-2026) and [4.10–4.14](#phases-410-to-414-added-31-december-2026-late) added on 31 December, and [4.15–4.18](#phases-415-to-418-added-1-january-2027), the [real evaluation](#real-evaluation-with-sonnet-56-added-1-january-2027) and [reliability](#reliability-and-readiness-added-1-january-2027) on 1 January 2027, and [4.19](#phase-419-the-harness-added-2-january-2027) on 2 January. It replaces earlier scope where they differ. Official competition rules are separate, in [HACKATHON_REQUIREMENTS.md](../HACKATHON_REQUIREMENTS.md); everything here is a product choice. Status is in [ROADMAP.md](../ROADMAP.md) and [PROJECT_STATE.md](../PROJECT_STATE.md).
+**This is the authoritative brief**, condensed from the owner's messages of 30 December 2026, with [phases 4.5–4.9](#phases-45-to-49-hybrid-operations-added-31-december-2026) and [4.10–4.14](#phases-410-to-414-added-31-december-2026-late) added on 31 December, and [4.15–4.18](#phases-415-to-418-added-1-january-2027), the [real evaluation](#real-evaluation-with-sonnet-56-added-1-january-2027) and [reliability](#reliability-and-readiness-added-1-january-2027) on 1 January 2027, and [4.19](#phase-419-the-harness-added-2-january-2027) and [production](#production-and-processor-time-added-2-january-2027-evening) on 2 January. It replaces earlier scope where they differ. Official competition rules are separate, in [HACKATHON_REQUIREMENTS.md](../HACKATHON_REQUIREMENTS.md); everything here is a product choice. Status is in [ROADMAP.md](../ROADMAP.md) and [PROJECT_STATE.md](../PROJECT_STATE.md).
 
 ## Standing limits
 
@@ -208,6 +208,16 @@ Continue from commit `f200898`. **The aim: a better Sonnet by engineering, befor
 - [ ] Say when something already exists, and when an idea costs more than it gives
 
 The result is in [the harness report](HARNESS.md).
+
+## Production and processor time (added 2 January 2027, evening)
+
+Production is live on commit `ec054e3`, deployed by the owner with Codex. **Not allowed:** deploying changed code without the exact plan being approved, making anything again that exists, changing secrets, local models, paid evaluations or OpenRouter credit, AWS, more paid services. Stay on Cloudflare's free plan.
+
+- [ ] Check Codex's record against Cloudflare and our source, then bring it here, private. Keep staging's
+- [ ] **Processor time.** Find causes from evidence. Never trade sign-in, encryption, separation, consent, correct data or privacy for speed. Measure before and after with large weddings, repeated visits and visits at once: middle, 95 of 100, slowest, and how many pass the limit. Never move the limit
+- [ ] Finish the checks on production, with invented data, and clean up. Tell our faults from Cloudflare's and the test's
+- [ ] Documents: what is built, checked, planned and put off. CI stays; nothing deploys by itself
+- [ ] **Plan only:** [designing in words](DESIGN_PLAN.md). Do not build it or start the redesign before the owner has reviewed it
 
 ## Publication (added 31 December 2026)
 

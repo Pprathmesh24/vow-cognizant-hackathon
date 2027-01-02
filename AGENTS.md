@@ -16,7 +16,8 @@ Vow is a wedding platform whose agent network can grow itself. Genesis is the re
 | What is decided and why | [DECISIONS.md](DECISIONS.md) |
 | Tests, evidence and results | [TESTING.md](TESTING.md) |
 | Budget and usage | [COST_ANALYSIS.md](COST_ANALYSIS.md) |
-| Staging, AWS, releases, evaluations, incidents, accounts | [docs/OPERATIONS.md](docs/OPERATIONS.md) |
+| Plan for designing in words, for review | [docs/DESIGN_PLAN.md](docs/DESIGN_PLAN.md) |
+| Production, staging, AWS, releases, evaluations, incidents, accounts | [docs/OPERATIONS.md](docs/OPERATIONS.md) |
 
 Run with `npm run dev`. Check everything with `npm run verify` (stop `dev` first).
 

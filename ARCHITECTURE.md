@@ -2,7 +2,7 @@
 
 **Part A is what runs now**, locally, against local stand-ins where an outside service is needed. **Part B is what is not built or not proven yet.** When something in Part B works, move it to Part A. Reasons are in [DECISIONS.md](DECISIONS.md), evidence in [TESTING.md](TESTING.md).
 
-# Part A: what the code does now (1 January 2027)
+# Part A: what the code does now (2 January 2027)
 
 ## 1. The idea in one paragraph
 
@@ -431,7 +431,7 @@ flowchart LR
 
 ## 14. Known gaps
 
-- Only a staging copy is hosted, with invented data, and it runs an earlier version. No Google service or Claude connector has been used, and no paid model on a hosted copy.
+- What is hosted has invented data and scripted answers. Production runs commit `ec054e3`; `main` is newer, and staging older. No Google service or Claude connector has been used, and no paid model on a hosted copy.
 - The couple's allowance has only met a pretend provider with pretend prices.
 - Everyday answers are in English only. Other languages go to the assistant.
 - What Genesis can and cannot do, row by row, is in the [audit](docs/GENESIS_AUDIT.md).
@@ -448,11 +448,11 @@ flowchart LR
 - Generated sites cannot create sites of their own. That is deliberate.
 - Pictures are original illustrations, not photography.
 
-# Part B: target
+# Part B: hosting, and what comes next
 
-## 15. Where it will be deployed
+## 15. Where it is deployed
 
-**Prepared and rehearsed here. Nothing below is live, and no DNS has been changed.**
+**Live since 2 January 2027,** on Cloudflare's free plan. [Checked over public HTTPS](TESTING.md#production-2-january-2027).
 
 ```mermaid
 flowchart TB
@@ -490,13 +490,22 @@ On `workers.dev` a browser treats our sites as strangers. Below one domain it tr
 | Google's answer goes to the wrong site | One fixed return address, which passes it only to a wedding that exists |
 | One partner is trusted because of its address | Partners are trusted by signed key and consent, as before, and never by name |
 
-Not yet shown, because only Cloudflare can: the real certificate, the order of routes, and one of our Workers calling another on the same domain. [The grader](docs/OPERATIONS.md#our-own-domain) checks all three. Listing the domain as one with independent sites below it (the Public Suffix List) is a possible later step. It cannot be undone quickly.
+Seen on the real domain: the certificate, the order of routes, and one of our Workers calling another. Listing the domain as one with independent sites below it (the Public Suffix List) is a possible later step. It cannot be undone quickly.
+
+### Processor time
+
+Cloudflare's free plan allows 10 ms for each request. Our own work on a page takes about 1 ms. Most of the rest is the platform's own handling of each trip to the database, and the first run of everything in a new Worker.
+
+- **One trip asks two questions:** which site this is, and who is calling. The session is looked up under this address, and its wedding must then be the one the address leads to. The answer is used once; a later check in the same request asks again.
+- **A one-time link is checked and used up in one statement,** so two people cannot both open it.
+- **Nothing about a person, a session or a site is kept between requests.** It would be faster, but a closed wedding, an ended session or a reused address could then still open.
+- A public file never looks at a session.
 
 ### Moving from staging
 
 **An address is an origin.** Moving a wedding ends its cookies, passkeys and outside grants, because browsers and programs tie them to the address. Production therefore starts empty, and weddings on staging stay there.
 
-## 16. Hybrid operations (approved as an architecture on 31 December; the application has a staging copy; nothing in AWS is live)
+## 16. Hybrid operations (approved as an architecture on 31 December; the application is live on Cloudflare; nothing in AWS is)
 
 ```mermaid
 flowchart LR
@@ -517,13 +526,12 @@ No arrow leads from AWS back to a wedding. Remove AWS and everything else still 
 
 ## 17. Still to prove or build
 
-- On our own domain: [what only Cloudflare can show](#what-changes-when-all-sites-share-one-domain).
-- Over public HTTPS: Claude's connector, the live Google adapters, and processor time after the changes of 31 December.
+- Over public HTTPS: Claude's connector, the live Google adapters, and processor time after the changes of 2 January.
 - Phase 5: photo hero, invitation cards, gallery, the private dashboard's design, mobile and accessibility passes.
 
 ## 18. Planned: describing a website in words
 
-**Nothing here is built.** Two ways to make a website, both kept:
+**Nothing here is built.** The full plan, for review, is in [docs/DESIGN_PLAN.md](docs/DESIGN_PLAN.md). Two ways to make a website, both kept:
 
 - **At once,** as today: two names, fixed rules, no model.
 - **In words:** "a quiet winter wedding, deep green, big photograph first".

@@ -27,16 +27,36 @@ export async function entryRow(db: TenantDb, label: string, role: Exclude<Role, 
 export async function enter(env: Env, db: TenantDb, label: string, token: unknown): Promise<{ actor: Actor; cookies: string[] }> {
   const now = new Date().toISOString();
   const hash = await sha256(String(token ?? ""));
-  const link = await db.one<{ role: Role; subject: string | null; account_id: string | null }>("SELECT role, subject, account_id FROM entry_links WHERE tenant_id = ?1 AND token_hash = ?2 AND label = ?3 AND expires_at > ?4", hash, label, now);
-  // A helper's link opens only during their time, and is not used up by trying early.
-  const pass = link?.role === "helper" ? await livePass(db, link.subject, now) : null;
-  if (link?.role === "helper" && !pass) throw new Refusal("This link works only during the time you were asked to help.");
+  type Link = { role: Role; subject: string | null; account_id: string | null };
+  // Checking a link and using it up are one statement, so two people cannot both open it.
+  const take = (who: string) => db.one<Link>(`UPDATE entry_links SET used_at = ?3 WHERE tenant_id = ?1 AND token_hash = ?2 AND label = ?4 AND expires_at > ?3 AND role ${who} AND (used_at IS NULL OR role = 'guest') RETURNING role, subject, account_id`, hash, now, label);
+  let link = await take("<> 'helper'"), pass: Awaited<ReturnType<typeof livePass>> = null;
+  if (!link) {
+    // A helper's link opens only during their time, and is not used up by trying early.
+    const helper = await db.one<Link>("SELECT role, subject, account_id FROM entry_links WHERE tenant_id = ?1 AND token_hash = ?2 AND label = ?3 AND expires_at > ?4 AND role = 'helper'", hash, label, now);
+    pass = helper && (await livePass(db, helper.subject, now));
+    if (helper && !pass) throw new Refusal("This link works only during the time you were asked to help.");
+    link = helper && (await take("= 'helper'"));
+  }
   const until = Math.min(Date.now() + 14 * 24 * HOURS, pass ? Date.parse(pass.ends_at) : Infinity);
-  const taken = link && (await db.run("UPDATE entry_links SET used_at = ?3 WHERE tenant_id = ?1 AND token_hash = ?2 AND (used_at IS NULL OR role = 'guest')", hash, now));
-  if (!link || !taken) throw new Refusal("This link has expired or was already used.");
+  if (!link) throw new Refusal("This link has expired or was already used.");
   const session = randomToken();
   await db.run("INSERT INTO sessions (tenant_id, token_hash, label, role, subject, expires_at, account_id, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)", await sha256(session), label, link.role, link.subject, new Date(until).toISOString(), link.account_id, now);
   return { actor: { role: link.role, subject: link.subject }, cookies: [cookie(env, "s", session, 14 * 86_400), cookie(env, "view", "", 0)] };
+}
+
+const SESSION = `SELECT s.tenant_id, s.role, s.subject, s.account_id, s.created_at, s.expires_at, t.persistent, m.role AS member, a.name FROM sessions s JOIN tenants t ON t.id = s.tenant_id
+    LEFT JOIN members m ON m.tenant_id = s.tenant_id AND m.account_id = s.account_id LEFT JOIN accounts a ON a.id = m.account_id WHERE`;
+/** What the first trip already found out about this request, for one use. A second look asks the database again. */
+const early = new WeakMap<TenantDb, { hash: string; label: string; row: any }>();
+/**
+ * Lets the first trip, which finds the site, also ask who is calling. The site's tenant is not known yet, so the session is
+ * looked up under the address, and its own tenant must then be the one the address led to.
+ */
+export async function askEarly(env: Env, request: Request, label: string) {
+  const token = readCookie(env, request, "s"); if (!token) return null;
+  const hash = await sha256(token), now = new Date().toISOString();
+  return { statement: env.DB.prepare(`${SESSION} s.label = ?1 AND s.token_hash = ?2 AND s.expires_at > ?3`).bind(label, hash, now), keep: (db: TenantDb, row: any) => void early.set(db, { hash, label, row: row?.tenant_id === db.tenant ? row : null }) };
 }
 
 /**
@@ -49,8 +69,8 @@ export async function whoIs(env: Env, request: Request, db: TenantDb, label: str
   const token = readCookie(env, request, "s");
   if (!token) return nobody;
   const hash = await sha256(token);
-  const s = await db.one<any>(`SELECT s.role, s.subject, s.account_id, s.created_at, s.expires_at, t.persistent, m.role AS member, a.name FROM sessions s JOIN tenants t ON t.id = s.tenant_id
-    LEFT JOIN members m ON m.tenant_id = s.tenant_id AND m.account_id = s.account_id LEFT JOIN accounts a ON a.id = m.account_id WHERE s.tenant_id = ?1 AND s.token_hash = ?2 AND s.label = ?3 AND s.expires_at > ?4`, hash, label, new Date().toISOString());
+  const known = early.get(db); early.delete(db);
+  const s = known?.hash === hash && known.label === label ? known.row : await db.one<any>(`${SESSION} s.tenant_id = ?1 AND s.token_hash = ?2 AND s.label = ?3 AND s.expires_at > ?4`, hash, label, new Date().toISOString());
   if (!s) return nobody;
   const session = { hash, token, created: s.created_at ?? new Date().toISOString(), expires: s.expires_at };
   if (s.role === "helper" && !(await livePass(db, s.subject))) return nobody;

@@ -75,7 +75,7 @@
 | 69 | Everyday questions are answered by rules when every word is understood. No cache of AI answers | The commonest questions then cost nothing and are never stale. A cache would hold what is left, which is mostly personal or live | A cache, a vector store or Redis without a measured need |
 | 70 | The owner's proposed ceilings are used, with two differences. A guest's question may read 6,000 tokens, not 3,000. The 1,000-token simple question is answered with no model | The assistant's own instructions already take about 2,700 tokens for each call | A shorter instruction only for guests, which would be a second network to test |
 | 71 | A visitor's page has a smaller budget than the couple's: 12 calls and 40,000 tokens a message | A guest asks short questions, and someone else may be paying | One budget for everyone |
-| 72 | Production runs on `vowgenesis.com`: the platform on the bare domain, every other site one level below. Two routes to one Worker, one to Juniper. No pool. **Decided, not deployed** | Each site keeps its own origin, with no limit on their number, at no cost | A pool of Worker names. A second level of names, which the free certificate does not cover |
+| 72 | Production runs on `vowgenesis.com`: the platform on the bare domain, every other site one level below. Two routes to one Worker, one to Juniper. No pool. **Live since 2 January** | Each site keeps its own origin, with no limit on their number, at no cost | A pool of Worker names. A second level of names, which the free certificate does not cover |
 | 73 | Staging stays on `workers.dev` | `stg-*.domain` is not a route Cloudflare allows, and a second copy on the same domain could take requests from the first | Staging below the same domain |
 | 74 | A wedding's address is two names and seven random characters. Reserved names are never given out | Common couples do not collide, and an address cannot be guessed from names | Names alone, or a number at the end |
 | 75 | Juniper is reached through a route, not a custom domain | Where both match, Cloudflare lets the wildcard route win over a custom domain | A custom domain for Juniper |
@@ -102,6 +102,10 @@
 | 96 | The page writes what really happened under each answer, and corrects a false claim | An answer is not proof. It needs no model | Hiding or rewriting the answer. Trusting it |
 | 97 | A plan can be saved in parts, and only what is open or no longer fits is asked about again | One business that cannot be reached no longer stops the other. Nothing is booked twice | All or nothing |
 | 98 | Grading version 3. One shared way to work out times | Nine right answers were marked wrong, and a script by hand had published two wrong slowest times | Changing old figures |
+| 99 | The first database trip asks which site this is and who is calling, together | Measured: each trip costs more processor time than all our own work on a page. The same conditions hold, and a test damages a record on purpose to prove it | Two trips, as before |
+| 100 | **Sites, sessions and permissions are never kept between requests** | A closed wedding, an ended session or a reused address could still open | A short cache, which would save more time |
+| 101 | We do not pack several questions into one or shrink the code further. Doing a trial run at start-up is left for later | Measured: the first two gave no clear gain, the third about 0.7 ms on a new Worker's first page | All three were tried |
+| 102 | 10 ms stays the line in every report. Requests over it are a failed grade, even when none is stopped | It is the free plan's real limit | A softer line that would pass |
 
 ## Experimental, not decided
 
@@ -112,7 +116,8 @@ Settings we can change after measuring: every [token, call and cost limit](ARCHI
 Nothing here blocks local work.
 
 1. **[The next paid comparison](docs/HARNESS.md#the-next-paid-comparison-ready-and-not-approved):** about $1.45 to $2.90, with a ceiling of $3.50. It shows whether the harness helps a real model.
-1. **Production on `vowgenesis.com`.** Ready, with [its steps](docs/OPERATIONS.md#our-own-domain). It needs two DNS records and two more Wrangler permissions from the owner, then a yes to the plan.
+1. **A second release to production,** with the faster code. [How](docs/OPERATIONS.md#releasing-a-new-version).
+1. **The [plan for designing in words](docs/DESIGN_PLAN.md#for-your-review):** five questions.
 2. **Updating staging.** It runs commit `eeb44f4`, so it gives no addresses back and can fill up after six demos. With production live this matters less.
 3. **Spending on models.** $9.38 is spent in two rounds, and the approval is withdrawn. Nothing more is approved. The couple's allowance also needs an amount and a key before it can be real.
 4. **Final name.** Vow is a working name. [An AI wedding planner on the App Store](https://apps.apple.com/us/app/-/id6760184714) already uses it.

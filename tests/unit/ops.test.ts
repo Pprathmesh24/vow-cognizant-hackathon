@@ -10,6 +10,8 @@ import { work } from "../../packages/ops/work.mjs";
 import { cost, stop } from "../../tools/ops.mjs";
 // @ts-expect-error plain JavaScript
 import { readTail } from "../../tools/hosted.mjs";
+// @ts-expect-error a plain script
+import { LIMIT_MS, summary } from "../../tools/cpu.mjs";
 
 const row = (over = {}) => ({ hour: "2026-12-31T10", name: "connector_call", slot: "florist.example", release: "aaaa", schema: "one", outcome: "ok", count: 10, ms: 900, ...over });
 const quiet = (slot: string, schema = "one") => Array.from({ length: 6 }, (_, i) => row({ hour: `2026-12-31T0${i + 2}`, slot, schema }));
@@ -74,6 +76,11 @@ describe("cost and the kill switch", () => {
   it("reads Cloudflare's processor times and nothing else from its log stream", () => {
     const e = (cpu: number, outcome = "ok") => JSON.stringify({ scriptName: "stg-vow", outcome, cpuTime: cpu, wallTime: 20, event: { request: { url: "https://x.example/api/state?a=1", method: "GET", headers: { cookie: "s=secret{" } } }, logs: [] }, null, 2);
     expect(readTail(`note\n${e(4)}\n${e(12, "exceededCpu")}\n{"half":`)).toEqual([{ worker: "stg-vow", what: "GET /api/state", cpu_ms: 4, wall_ms: 20, outcome: "ok" }, { worker: "stg-vow", what: "GET /api/state", cpu_ms: 12, wall_ms: 20, outcome: "exceededCpu" }]);
+  });
+  it("keeps our own benchmark's label, never another part of an address, and counts against the fixed 10 ms", () => {
+    const e = (cpu: number, bench: string) => JSON.stringify({ scriptName: "vow", outcome: "ok", cpuTime: cpu, wallTime: 20, event: { request: { url: `https://x.example/api/state?token=private&bench=${bench}`, method: "GET" } } });
+    const seen = readTail([e(3, "page"), e(10, "page"), e(11, "page"), e(5, "Not%20a%20label"), e(1, "file")].join("\n")); expect(JSON.stringify(seen)).not.toMatch(/private|label/); expect(LIMIT_MS).toBe(10);
+    expect(summary(seen)).toEqual([{ work: "page", requests: 3, middle_ms: 10, p95_ms: 11, slowest_ms: 11, over_10_ms: 1, stopped: 0 }, { work: "file", requests: 1, middle_ms: 1, p95_ms: 1, slowest_ms: 1, over_10_ms: 0, stopped: 0 }, { work: "everything", requests: 4, middle_ms: 6.5, p95_ms: 11, slowest_ms: 11, over_10_ms: 1, stopped: 0 }]);
   });
 });
 

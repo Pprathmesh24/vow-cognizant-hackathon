@@ -105,7 +105,7 @@ Off. It needs an approved amount and a key first ([settings](docs/OPERATIONS.md#
 | **D1 rows written** | 100,000 | **about 115, or about 85 counting their deletion later. This is the first limit to be reached** |
 
 - **Writes are the ceiling.** Most come from the invented guest list. If judging needs more than about 100 new weddings a day, a smaller guest list or one $5 month solves it.
-- **Processor time.** The free plan allows 10 ms a request. After the faster version was deployed on 31 December, 3 of 158 requests took longer, at most 20 ms, and Cloudflare stopped none. Before it was 9 of 151 and 27 ms. We accept this: it has not affected reliability. If it ever does, the paid plan is $5 a month.
+- **Processor time.** The free plan allows 10 ms a request. In production on 2 January, under a hard workload with 250 guests and six visits at once, 34 of 681 requests seen took longer, at most 20 ms, and Cloudflare stopped none. A change that saves one database trip is built and [measured here](TESTING.md#processor-time-before-and-after), and waits for release. If requests are ever stopped, the paid plan is $5 a month.
 - On this computer: about 9 ms for the couple's page and 6 for a guest's, within the profiler's own variation. Most of that is the local database connector.
 - Storage: weddings are small and demos are deleted after 21 days. The free limit is 500 MB.
 - Scheduled triggers: 4 of 5, one of them for staging. Workers: 14 of 100 with staging and production together, now that production uses one domain. Routes: 3 of 1,000.

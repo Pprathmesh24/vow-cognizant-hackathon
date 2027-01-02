@@ -143,9 +143,11 @@ export class Wedding {
     const baseUrl = originOf(this.env, label);
     return { baseUrl, model: this.env.MODEL_NAME, router: { baseUrl: `${baseUrl}/llm/v1`, byokUrl: this.env.BYOK_ROUTER, publisherFunded: true } };
   }
+  /** Every outside service of this wedding, in use or not. The page and the network both start from this one read. */
+  outside() { return this.once("outside", () => this.db.all<any>("SELECT * FROM connections WHERE tenant_id = ?1 AND kind = 'mcp' ORDER BY created_at, id")); }
   /** Outside services in use now. One that changed or is waiting is not here, so no agent can reach it. */
   connected() {
-    return this.once("connected", async (): Promise<Connected[]> => (await this.db.all<{ id: string; contract: string; blueprint: string; via: "mcp" | "site"; url: string }>("SELECT id, contract, blueprint, via, url FROM connections WHERE tenant_id = ?1 AND kind = 'mcp' AND status = 'active' ORDER BY created_at, id")).map((c) => ({ id: c.id, contract: JSON.parse(c.contract), blueprint: JSON.parse(c.blueprint), site: c.via === "site" ? new URL(c.url).origin : undefined })));
+    return this.once("connected", async (): Promise<Connected[]> => (await this.outside()).filter((c) => c.status === "active").map((c) => ({ id: c.id, contract: JSON.parse(c.contract), blueprint: JSON.parse(c.blueprint), site: c.via === "site" ? new URL(c.url).origin : undefined })));
   }
   /** Names a new helper may not take. */
   async agentNames(except = "") {

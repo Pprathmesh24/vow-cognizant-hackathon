@@ -2,7 +2,7 @@
 
 A wedding website that can add its own agents, with the couple's permission, when real planning needs appear. It is an entry for the Cognizant Open Agentic Web Challenge, built on **Genesis**, a reusable engine with no wedding code in it.
 
-> **Status, 31 December 2026.** Everything below runs and is tested on one computer. A **staging copy** with invented data runs on Cloudflare's free plan and passes the official checker over HTTPS. It is not the entry's public address yet. The default assistant is a scripted fixture, labelled on screen. Guests, businesses, prices and bookings are invented. "Vow" is a working name.
+> **Status, 2 January 2027.** Live at **<https://vowgenesis.com>**, on Cloudflare's free plan, with invented data. The official checker passes over HTTPS. The default assistant is a scripted fixture, labelled on screen. Guests, businesses, prices and bookings are invented. "Vow" is a working name.
 
 ## What it does
 
@@ -61,18 +61,18 @@ More: [architecture](ARCHITECTURE.md), [decisions](DECISIONS.md), [operations](d
 | | State |
 | --- | --- |
 | Official checker, local mode | Passes for all 12 kinds of site |
-| Official checker, over public HTTPS | Passes for the 7 kinds of site on staging, with scripted answers |
+| Official checker, over public HTTPS | Passes for the 7 kinds of site in production, with scripted answers |
 | Unit, API and browser tests | Pass. [Dated results](TESTING.md) |
 | Real 2B model, run locally, on 24 unseen requests | Did nothing it must not in 24. Solved 16. One run each |
-| Real HTTPS: consent, a visitor's own key, sites calling each other, MCP access | [Pass on staging](TESTING.md#hosted-results-31-december-2026-2305-utc) |
-| Cloudflare's 10 ms of processor time a request | 3 of 158 requests took longer, at most 20 ms; none was stopped |
+| Real HTTPS: consent, a visitor's own key, sites calling each other, MCP access | [Pass in production](TESTING.md#production-2-january-2027) |
+| Cloudflare's 10 ms of processor time a request | In a hard workload 34 of 681 requests seen took longer, at most 20 ms; none was stopped. A faster version waits for release |
 | An agentic site owned by someone else | [One full exchange](TESTING.md#two-independent-sites) with a public site, invented data, run by hand |
 | Growing its own network | Works, with [an honest list of what is missing](docs/GENESIS_AUDIT.md) |
 | Claude Sonnet 5.6, our first baseline, on 50 difficult requests | No permission violation. Solved 46. One run each, on this computer, $4.59 in all. [Report](docs/EVALUATION_REPORT.md) |
 | Claude, and Google Calendar, Drive and Sheets | Tested only against local stand-ins |
 | Token, call and cost limits for each message | Tested with scripted replies and with Sonnet 5.6. Still experimental |
 | Anthropic, OpenAI and OpenRouter | Anthropic works for real. The other two are tested only with their published formats |
-| Our own domain, `vowgenesis.com` | [Prepared](ARCHITECTURE.md#15-where-it-will-be-deployed) and rehearsed on this computer. Not deployed |
+| Our own domain, `vowgenesis.com` | [Live](ARCHITECTURE.md#15-where-it-is-deployed) since 2 January |
 | A couple paying for guests | Tested with a pretend provider and pretend prices |
 | AWS | Terraform files, tested against an imitation. Never applied |
 
